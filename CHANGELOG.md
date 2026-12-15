@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-version -->
 
+## [Unreleased]
+
+### Fixed
+
+- Round quarterly tax payments to cents and settle the annual balance in the final payment (#1226).
+
 ## [0.19.0] - 2026-06-19
 
 ### Added
