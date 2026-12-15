@@ -1,5 +1,7 @@
 """Unit tests for AccrualManager."""
 
+from decimal import Decimal
+
 import pytest
 
 from ergodic_insurance.accrual_manager import (
@@ -140,6 +142,31 @@ class TestAccrualManager:
         assert len(schedule) == 4
         assert all(amount == 10000.0 for _, amount in schedule)
         assert [period for period, _ in schedule] == [3, 5, 8, 11]
+
+    @pytest.mark.parametrize(
+        "annual, regular, final",
+        [
+            ("100.01", "25.00", "25.01"),
+            ("100.02", "25.01", "24.99"),
+            ("100.035", "25.01", "25.01"),
+            ("0.02", "0.00", "0.02"),
+        ],
+    )
+    def test_quarterly_tax_rounding(self, annual, regular, final):
+        """The last installment absorbs the difference without reversing direction."""
+        schedule = AccrualManager().get_quarterly_tax_schedule(Decimal(annual))
+        amounts = [amount for _, amount in schedule]
+        assert amounts == [Decimal(regular)] * 3 + [Decimal(final)]
+        assert all(amount.as_tuple().exponent == -2 for amount in amounts)
+
+    def test_quarterly_tax_totals_over_twenty_years(self):
+        manager = AccrualManager()
+        paid = Decimal(0)
+        for year in range(20):
+            manager.current_period = year * 12
+            schedule = manager.get_quarterly_tax_schedule(Decimal("5000.03"))
+            paid += sum(amount.quantize(Decimal("0.01")) for _, amount in schedule)
+        assert paid == Decimal("100000.60")
 
     def test_get_claim_payment_schedule_default(self):
         """Test claim payment schedule with default pattern."""

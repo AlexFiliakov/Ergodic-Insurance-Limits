@@ -11,7 +11,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from .decimal_utils import ZERO, to_decimal
+from .decimal_utils import ZERO, quantize_currency, to_decimal
 
 
 class AccrualType(Enum):
@@ -291,17 +291,26 @@ class AccrualManager:
     ) -> List[Tuple[int, Decimal]]:
         """Calculate quarterly tax payment schedule.
 
+        Round the annual liability to cents and settle any rounding
+        difference in the final installment.
+
         Args:
             annual_tax: Total annual tax liability (converted to Decimal)
 
         Returns:
             List of (period, amount) tuples for quarterly payments (Decimal amounts)
         """
-        annual_tax = to_decimal(annual_tax)
-        quarterly_amount = annual_tax / to_decimal(4)
+        annual_tax = quantize_currency(annual_tax)
+        quarterly_amount = quantize_currency(annual_tax / to_decimal(4))
+        # For a two-cent liability, three one-cent payments would overpay.
+        if abs(quarterly_amount * 3) > abs(annual_tax):
+            quarterly_amount = quantize_currency(0)
+        final_amount = quantize_currency(annual_tax - 3 * quarterly_amount)
         payment_periods = self._get_fiscal_payment_periods()
 
-        return [(period, quarterly_amount) for period in payment_periods]
+        schedule = [(period, quarterly_amount) for period in payment_periods[:-1]]
+        schedule.append((payment_periods[-1], final_amount))
+        return schedule
 
     def get_claim_payment_schedule(
         self,
