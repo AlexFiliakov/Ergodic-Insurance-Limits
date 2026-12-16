@@ -19,7 +19,7 @@ Example:
             print(f"Amount: {amount}")
 """
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 import threading
 from typing import Dict, Union
 
@@ -32,10 +32,8 @@ _thread_local = threading.local()
 def enable_float_mode() -> None:
     """Enable float mode for the current thread.
 
-    When active, :func:`to_decimal` returns ``float`` and
-    :func:`quantize_currency` rounds with :func:`round` instead of
-    ``Decimal.quantize``.  This eliminates Decimal overhead in Monte
-    Carlo hot paths (Issue #1142).
+    In this mode to_decimal and quantize_currency return floats.
+    Currency rounding uses the same decimal midpoint rule in both modes.
     """
     _thread_local.float_mode = True
 
@@ -121,10 +119,8 @@ def to_decimal(value: Union[float, int, str, Decimal, None]) -> Decimal:
 def quantize_currency(value: Union[Decimal, float, int]) -> Decimal:
     """Quantize a value to currency precision (2 decimal places).
 
-    Rounds using ROUND_HALF_UP (banker's rounding away from zero for .5 cases)
-    which is standard for financial calculations.
-
-    In float mode, uses :func:`round` for speed.
+    Round ties to the even cent (banker's rounding). Use the decimal
+    representation of a float so binary approximation does not break ties.
 
     Args:
         value: Numeric value to quantize.
@@ -136,13 +132,13 @@ def quantize_currency(value: Union[Decimal, float, int]) -> Decimal:
         >>> quantize_currency(Decimal("1234.567"))
         Decimal('1234.57')
         >>> quantize_currency(1234.565)
-        Decimal('1234.57')
+        Decimal('1234.56')
     """
+    amount = value if isinstance(value, Decimal) else Decimal(str(value))
+    rounded = amount.quantize(CURRENCY_PLACES, rounding=ROUND_HALF_EVEN)
     if is_float_mode():
-        return round(float(value), 2)  # type: ignore[return-value]
-    if not isinstance(value, Decimal):
-        value = to_decimal(value)
-    return value.quantize(CURRENCY_PLACES, rounding=ROUND_HALF_UP)
+        return float(rounded)  # type: ignore[return-value]
+    return rounded
 
 
 def is_zero(value: Union[Decimal, float, int]) -> bool:
