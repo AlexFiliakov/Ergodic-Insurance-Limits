@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-version -->
 
+## [Unreleased]
+
+### Fixed
+
+- Use half-even cent rounding in both numeric modes (#1715).
+
 ## [0.19.0] - 2026-06-19
 
 ### Added
