@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- next-version -->
 
+## [Unreleased]
+
+### Fixed
+
+- Count elapsed years in dashboard revenue CAGR and mark invalid starting values as N/A (#1721).
+
 ## [0.19.0] - 2026-06-19
 
 ### Added

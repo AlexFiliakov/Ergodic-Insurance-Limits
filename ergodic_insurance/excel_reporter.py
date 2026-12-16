@@ -634,17 +634,16 @@ class ExcelReporter:
         worksheet.merge_range(row, 0, row, 2, "SUMMARY STATISTICS", self.formats["header"])
         row += 1
 
-        # Calculate and write summary stats
+        # Annual observations include both endpoints.
+        periods = len(df) - 1
+        revenue_cagr = None
+        if periods > 0:
+            first, last = df["Revenue"].iloc[0], df["Revenue"].iloc[-1]
+            if first > 0 and last >= 0:
+                revenue_cagr = ((last / first) ** (1 / periods) - 1) * 100
         summary_stats = [
             ("Average Revenue", df["Revenue"].mean()),
-            (
-                "Revenue CAGR",
-                (
-                    ((df["Revenue"].iloc[-1] / df["Revenue"].iloc[0]) ** (1 / len(df)) - 1) * 100
-                    if len(df) > 1
-                    else 0
-                ),
-            ),
+            ("Revenue CAGR", revenue_cagr),
             ("Average ROE %", df["ROE %"].mean()),
             ("Average ROA %", df["ROA %"].mean()),
             ("Max Collateral", df["Collateral"].max()),
@@ -653,7 +652,9 @@ class ExcelReporter:
 
         for stat_name, stat_value in summary_stats:
             worksheet.write(row, 0, stat_name, self.formats["text"])
-            if "%" in stat_name or "CAGR" in stat_name:
+            if stat_value is None:
+                worksheet.write(row, 1, "N/A", self.formats["text"])
+            elif "%" in stat_name or "CAGR" in stat_name:
                 worksheet.write(row, 1, stat_value / 100, self.formats["percent"])
             elif "Revenue" in stat_name or "Collateral" in stat_name or "Claim" in stat_name:
                 worksheet.write(row, 1, stat_value, self.formats["currency"])

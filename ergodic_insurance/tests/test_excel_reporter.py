@@ -129,6 +129,31 @@ class TestExcelReporter:
         """Create reporter configuration with temp directory."""
         return ExcelReportConfig(output_path=temp_dir)
 
+    @pytest.mark.parametrize(
+        "revenue, expected",
+        [
+            ([100] * 5 + [200], 2 ** (1 / 5) - 1),
+            ([100] * 4 + [200], 2 ** (1 / 4) - 1),
+            ([100], "N/A"),
+            ([0, 200], "N/A"),
+            ([-100, 200], "N/A"),
+            ([100, 0], -1),
+        ],
+    )
+    def test_dashboard_revenue_cagr(self, reporter_config, revenue, expected):
+        reporter = ExcelReporter(reporter_config)
+        reporter.workbook = MagicMock()
+        reporter._setup_xlsxwriter_formats()
+        generator = Mock(
+            years_available=len(revenue),
+            metrics_history=[{"revenue": amount} for amount in revenue],
+        )
+        reporter._write_metrics_dashboard_xlsxwriter(generator)
+        writes = reporter.workbook.add_worksheet.return_value.write.call_args_list
+        cells = {(call.args[0], call.args[1]): call.args[2] for call in writes}
+        row = next(row for (row, col), value in cells.items() if value == "Revenue CAGR")
+        assert cells[row, 1] == (expected if expected == "N/A" else pytest.approx(expected))
+
     def test_initialization(self, reporter_config):
         """Test ExcelReporter initialization."""
         reporter = ExcelReporter(reporter_config)
