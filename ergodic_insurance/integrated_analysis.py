@@ -101,10 +101,6 @@ def integrate_loss_ergodic_analysis(
         sim.claim_amounts = np.zeros(time_horizon)
         sim.insolvency_year = None
 
-        # Initialise year before the loop to prevent UnboundLocalError
-        # when time_horizon == 0.
-        year = 0
-
         # Step through each year
         for year in range(time_horizon):
             loss_amount = annual_losses.get(year, 0.0)
@@ -134,20 +130,17 @@ def integrate_loss_ergodic_analysis(
                 sim.net_income[year + 1 :] = 0
                 break
 
-        # Create results object
+        # Keep the insolvency year, including when it is the first observation.
+        end = sim.insolvency_year + 1 if sim.insolvency_year is not None else None
         result = SimulationResults(
-            years=sim.years[: year + 1] if sim.insolvency_year else sim.years,
-            assets=sim.assets[: year + 1] if sim.insolvency_year else sim.assets,
-            equity=sim.equity[: year + 1] if sim.insolvency_year else sim.equity,
-            roe=sim.roe[: year + 1] if sim.insolvency_year else sim.roe,
-            revenue=sim.revenue[: year + 1] if sim.insolvency_year else sim.revenue,
-            net_income=(sim.net_income[: year + 1] if sim.insolvency_year else sim.net_income),
-            claim_counts=(
-                sim.claim_counts[: year + 1] if sim.insolvency_year else sim.claim_counts
-            ),
-            claim_amounts=(
-                sim.claim_amounts[: year + 1] if sim.insolvency_year else sim.claim_amounts
-            ),
+            years=sim.years[:end],
+            assets=sim.assets[:end],
+            equity=sim.equity[:end],
+            roe=sim.roe[:end],
+            revenue=sim.revenue[:end],
+            net_income=sim.net_income[:end],
+            claim_counts=sim.claim_counts[:end],
+            claim_amounts=sim.claim_amounts[:end],
             insolvency_year=sim.insolvency_year,
         )
         simulation_results.append(result)

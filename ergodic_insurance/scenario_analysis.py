@@ -314,7 +314,7 @@ def analyze_simulation_batch(
             mean_survival_time=float(
                 np.mean(
                     [
-                        r.insolvency_year if r.insolvency_year else len(r.years)
+                        r.insolvency_year if r.insolvency_year is not None else len(r.years)
                         for r in simulation_results
                     ]
                 )

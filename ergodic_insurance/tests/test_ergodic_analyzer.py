@@ -287,6 +287,40 @@ class TestErgodicAnalyzer:
         assert not np.isnan(t_stat)
         assert not np.isnan(p_value)
 
+    def test_insolvency_at_year_zero(self, analyzer):
+        """The first loss must not leave a zero-filled tail or imply survival."""
+        from unittest.mock import Mock, patch
+
+        from ergodic_insurance.integrated_analysis import integrate_loss_ergodic_analysis
+
+        losses = Mock()
+        losses.get_annual_aggregates.return_value = {}
+        with (
+            patch("ergodic_insurance.simulation.Simulation") as simulation,
+            patch(
+                "ergodic_insurance.integrated_analysis.SimulationResults",
+                wraps=SimulationResults,
+            ) as results,
+        ):
+            simulation.return_value.step_annual.return_value = {"equity": -10}
+            integrate_loss_ergodic_analysis(analyzer, losses, None, Mock(), 5, 1)
+
+        path = SimulationResults(**results.call_args.kwargs)
+        assert path.insolvency_year == 0
+        np.testing.assert_array_equal(path.equity, [-10])
+        for field in (
+            "years",
+            "assets",
+            "roe",
+            "revenue",
+            "net_income",
+            "claim_counts",
+            "claim_amounts",
+        ):
+            assert len(getattr(path, field)) == 1
+        analysis = analyzer.analyze_simulation_batch([path])
+        assert analysis.survival_analysis.mean_survival_time == 0
+
     def test_analyze_simulation_batch(self, analyzer):
         """Test batch analysis of simulation results."""
         rng = np.random.default_rng(42)
